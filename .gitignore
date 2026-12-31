@@ -1,0 +1,7 @@
+assets/img/gallery/*
+!assets/img/gallery/.gitkeep
+assets/img/doctors/*
+!assets/img/doctors/.gitkeep
+.DS_Store
+Thumbs.db
+.vscode/
