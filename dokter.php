@@ -3,7 +3,7 @@ require_once __DIR__ . '/includes/auth.php';
 $pageTitle = 'Dokter';
 $doctors = $pdo->query('SELECT d.*, u.name FROM doctors d JOIN users u ON u.id = d.user_id WHERE d.is_active = 1 ORDER BY u.name')->fetchAll();
 $sch = [];
-$rows = $pdo->query("SELECT * FROM schedules ORDER BY doctor_id, FIELD(day_of_week,'Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'), start_time")->fetchAll();
+$rows = $pdo->query("SELECT * FROM v_jadwal_dokter ORDER BY doctor_id, FIELD(day_of_week,'Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'), start_time")->fetchAll();
 foreach ($rows as $r) $sch[$r['doctor_id']][] = $r;
 require __DIR__ . '/includes/header.php';
 ?>

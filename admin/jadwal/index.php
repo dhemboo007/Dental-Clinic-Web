@@ -2,8 +2,8 @@
 require_once __DIR__ . '/../../includes/auth.php';
 require_login(['admin']);
 $pageTitle = 'Jadwal Praktik';
-$rows = $pdo->query("SELECT s.*, u.name AS doctor FROM schedules s JOIN doctors d ON d.id = s.doctor_id JOIN users u ON u.id = d.user_id
-    ORDER BY u.name, FIELD(s.day_of_week,'Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'), s.start_time")->fetchAll();
+$rows = $pdo->query("SELECT id, doctor_name AS doctor, day_of_week, start_time, end_time FROM v_jadwal_dokter
+    ORDER BY doctor_name, FIELD(day_of_week,'Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'), start_time")->fetchAll();
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="actions" style="justify-content:space-between;align-items:center">

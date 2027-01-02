@@ -1,0 +1,93 @@
+erDiagram
+  USERS ||--o| PATIENTS : "punya profil"
+  USERS ||--o| DOCTORS : "punya profil"
+  DOCTORS ||--o{ SCHEDULES : "praktik"
+  PATIENTS ||--o{ APPOINTMENTS : "booking"
+  DOCTORS ||--o{ APPOINTMENTS : "menangani"
+  SERVICES ||--o{ APPOINTMENTS : "dipilih"
+  APPOINTMENTS ||--o| MEDICAL_RECORDS : "menghasilkan"
+  APPOINTMENTS ||--o| PAYMENTS : "ditagih"
+  PATIENTS ||--o{ TESTIMONIALS : "menulis"
+  USERS {
+    int id PK
+    string name
+    string email UK
+    string password
+    enum role
+  }
+  PATIENTS {
+    int id PK
+    int user_id FK
+    string medical_no UK
+    date birth_date
+    enum gender
+  }
+  DOCTORS {
+    int id PK
+    int user_id FK
+    string specialization
+    text bio
+    bool is_active
+  }
+  SERVICES {
+    int id PK
+    string name
+    decimal price
+    int duration_minutes
+  }
+  SCHEDULES {
+    int id PK
+    int doctor_id FK
+    enum day_of_week
+    time start_time
+    time end_time
+  }
+  APPOINTMENTS {
+    int id PK
+    int patient_id FK
+    int doctor_id FK
+    int service_id FK
+    date appointment_date
+    time appointment_time
+    enum status
+  }
+  MEDICAL_RECORDS {
+    int id PK
+    int appointment_id FK
+    text diagnosis
+    text treatment
+    string tooth_number
+  }
+  PAYMENTS {
+    int id PK
+    int appointment_id FK
+    string invoice_number UK
+    decimal amount
+    enum status
+  }
+  TESTIMONIALS {
+    int id PK
+    int patient_id FK
+    string name
+    int rating
+  }
+  GALLERY {
+    int id PK
+    string title
+    string image
+  }
+  AUDIT_LOG {
+    int id PK
+    string table_name
+    int record_id
+    string action
+    string old_value
+    string new_value
+  }
+  MV_RINGKASAN_BULANAN {
+    char periode PK
+    int total_janji
+    int selesai
+    int batal
+    decimal pendapatan
+  }

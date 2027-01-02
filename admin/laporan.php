@@ -3,20 +3,23 @@ require_once __DIR__ . '/../includes/auth.php';
 require_login(['admin']);
 $pageTitle = 'Laporan';
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'refresh_mv') {
+    try { $pdo->exec('CALL sp_refresh_mv_ringkasan()'); set_flash('Ringkasan bulanan diperbarui.'); }
+    catch (PDOException $ex) { set_flash('Gagal memperbarui ringkasan.', 'error'); }
+    redirect('admin/laporan.php');
+}
+
 $valid = fn($d) => ($x = DateTime::createFromFormat('Y-m-d', (string)$d)) && $x->format('Y-m-d') === $d;
 $from = $valid($_GET['from'] ?? '') ? $_GET['from'] : date('Y-m-01');
 $to   = $valid($_GET['to'] ?? '') ? $_GET['to'] : date('Y-m-d');
 if ($from > $to) { [$from, $to] = [$to, $from]; }
 $mode = ($_GET['mode'] ?? 'harian') === 'bulanan' ? 'bulanan' : 'harian';
-$fmt = $mode === 'bulanan' ? '%Y-%m' : '%Y-%m-%d';   // konstanta aman, bukan input user
-
-$q = $pdo->prepare("SELECT DATE_FORMAT(a.appointment_date, '$fmt') AS periode,
-        COUNT(*) AS total, SUM(a.status = 'completed') AS selesai, SUM(a.status = 'cancelled') AS batal,
-        COALESCE(SUM(CASE WHEN pay.status = 'lunas' THEN pay.amount END), 0) AS pendapatan
-    FROM appointments a LEFT JOIN payments pay ON pay.appointment_id = a.id
-    WHERE a.appointment_date BETWEEN ? AND ? GROUP BY periode ORDER BY periode");
-$q->execute([$from, $to]);
+$q = $pdo->prepare('CALL sp_laporan_periode(?, ?, ?)');   // stored procedure
+$q->execute([$from, $to, $mode]);
 $rows = $q->fetchAll();
+$q->closeCursor();
+$mv = $pdo->query('SELECT * FROM mv_ringkasan_bulanan ORDER BY periode DESC')->fetchAll();   // materialized view
+$mvTime = $mv ? max(array_column($mv, 'refreshed_at')) : null;
 $sum = ['total' => 0, 'selesai' => 0, 'batal' => 0, 'pendapatan' => 0];
 foreach ($rows as $r) foreach ($sum as $k => $_) $sum[$k] += $r[$k];
 require __DIR__ . '/../includes/header.php';
@@ -46,6 +49,21 @@ require __DIR__ . '/../includes/header.php';
     <tfoot><tr><th>Total</th><th class="right"><?= (int)$sum['total'] ?></th><th class="right"><?= (int)$sum['selesai'] ?></th>
       <th class="right"><?= (int)$sum['batal'] ?></th><th class="right"><?= rupiah($sum['pendapatan']) ?></th></tr></tfoot>
     <?php endif; ?>
+  </table>
+</div>
+
+<h2 class="mt">Ringkasan Bulanan (Materialized View)</h2>
+<p class="muted">Data tersimpan fisik di tabel <code>mv_ringkasan_bulanan</code> dan hanya berubah saat diperbarui. Terakhir diperbarui: <strong><?= $mvTime ? e($mvTime) : 'belum pernah' ?></strong></p>
+<form method="post" class="no-print mb"><?= csrf_field() ?><input type="hidden" name="action" value="refresh_mv"><button class="btn btn-outline" type="submit">Perbarui ringkasan</button></form>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Bulan</th><th class="right">Janji temu</th><th class="right">Selesai</th><th class="right">Dibatalkan</th><th class="right">Pendapatan</th></tr></thead>
+    <tbody>
+    <?php foreach ($mv as $m): ?>
+      <tr><td><?= e($m['periode']) ?></td><td class="right"><?= (int)$m['total_janji'] ?></td><td class="right"><?= (int)$m['selesai'] ?></td><td class="right"><?= (int)$m['batal'] ?></td><td class="right"><?= rupiah($m['pendapatan']) ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$mv): ?><tr><td colspan="5" class="empty">Ringkasan kosong. Klik "Perbarui ringkasan".</td></tr><?php endif; ?>
+    </tbody>
   </table>
 </div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

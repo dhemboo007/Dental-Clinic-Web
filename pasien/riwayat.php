@@ -3,14 +3,9 @@ require_once __DIR__ . '/../includes/auth.php';
 require_login(['pasien']);
 $pageTitle = 'Riwayat Perawatan';
 $patient = patient_of_user($pdo, current_user()['id']);
-$q = $pdo->prepare("SELECT a.appointment_date, s.name AS service, u.name AS doctor,
-        mr.diagnosis, mr.treatment, mr.tooth_number, mr.prescription, mr.notes,
-        pay.id AS pay_id, pay.invoice_number, pay.amount, pay.status AS pay_status
-    FROM appointments a
-    JOIN services s ON s.id = a.service_id JOIN doctors d ON d.id = a.doctor_id JOIN users u ON u.id = d.user_id
-    LEFT JOIN medical_records mr ON mr.appointment_id = a.id
-    LEFT JOIN payments pay ON pay.appointment_id = a.id
-    WHERE a.patient_id = ? AND a.status = 'completed' ORDER BY a.appointment_date DESC");
+$q = $pdo->prepare("SELECT appointment_date, service_name AS service, doctor_name AS doctor, diagnosis, treatment, tooth_number, prescription, notes,
+        payment_id AS pay_id, invoice_number, amount, payment_status AS pay_status
+    FROM v_riwayat_medis WHERE patient_id = ? ORDER BY appointment_date DESC, id DESC");
 $q->execute([$patient['id']]);
 $rows = $q->fetchAll();
 require __DIR__ . '/../includes/header.php';

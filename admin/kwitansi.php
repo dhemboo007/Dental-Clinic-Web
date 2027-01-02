@@ -5,10 +5,8 @@ require_login(['admin', 'pasien']);
 $pageTitle = 'Kwitansi';
 $id = (int)($_GET['id'] ?? 0);
 
-$sql = "SELECT pay.*, a.appointment_date, a.appointment_time, s.name AS service, up.name AS patient, p.medical_no, p.user_id AS patient_user, ud.name AS doctor
-    FROM payments pay JOIN appointments a ON a.id = pay.appointment_id JOIN services s ON s.id = a.service_id
-    JOIN patients p ON p.id = a.patient_id JOIN users up ON up.id = p.user_id
-    JOIN doctors d ON d.id = a.doctor_id JOIN users ud ON ud.id = d.user_id WHERE pay.id = ?";
+$sql = "SELECT id, invoice_number, amount, method, status, paid_at, appointment_date, appointment_time, service_name AS service,
+    patient_name AS patient, medical_no, patient_user_id AS patient_user, doctor_name AS doctor FROM v_tagihan WHERE id = ?";
 $q = $pdo->prepare($sql); $q->execute([$id]);
 $r = $q->fetch();
 if (!$r || (current_user()['role'] === 'pasien' && ((int)$r['patient_user'] !== current_user()['id'] || $r['status'] !== 'lunas'))) {

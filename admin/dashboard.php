@@ -2,19 +2,16 @@
 require_once __DIR__ . '/../includes/auth.php';
 require_login(['admin']);
 $pageTitle = 'Dashboard Admin';
-$today = date('Y-m-d'); $monthStart = date('Y-m-01'); $monthEnd = date('Y-m-t');
+$today = date('Y-m-d');
+$st = $pdo->query('SELECT * FROM v_statistik_dashboard')->fetch();   // view: satu baris statistik
+$totalPatients = (int)$st['total_pasien'];
+$todayAppts    = (int)$st['janji_hari_ini'];
+$pending       = (int)$st['janji_pending'];
+$revenue       = (float)$st['pendapatan_bulan_ini'];
+$unpaid        = (float)$st['tagihan_belum_bayar'];
 
-$one = function (string $sql, array $p = []) use ($pdo) { $s = $pdo->prepare($sql); $s->execute($p); return $s->fetchColumn(); };
-$totalPatients = (int)$one('SELECT COUNT(*) FROM patients');
-$todayAppts    = (int)$one("SELECT COUNT(*) FROM appointments WHERE appointment_date = ? AND status <> 'cancelled'", [$today]);
-$pending       = (int)$one("SELECT COUNT(*) FROM appointments WHERE status = 'pending'");
-$revenue       = (float)$one("SELECT COALESCE(SUM(amount),0) FROM payments WHERE status = 'lunas' AND DATE(paid_at) BETWEEN ? AND ?", [$monthStart, $monthEnd]);
-$unpaid        = (float)$one("SELECT COALESCE(SUM(amount),0) FROM payments WHERE status = 'belum_bayar'");
-
-$q = $pdo->prepare("SELECT a.*, s.name AS service, up.name AS patient, ud.name AS doctor FROM appointments a
-    JOIN patients p ON p.id = a.patient_id JOIN users up ON up.id = p.user_id
-    JOIN doctors d ON d.id = a.doctor_id JOIN users ud ON ud.id = d.user_id JOIN services s ON s.id = a.service_id
-    WHERE a.appointment_date = ? AND a.status <> 'cancelled' ORDER BY a.appointment_time");
+$q = $pdo->prepare("SELECT appointment_time, status, patient_name AS patient, doctor_name AS doctor, service_name AS service
+    FROM v_janji_temu WHERE appointment_date = ? AND status <> 'cancelled' ORDER BY appointment_time");
 $q->execute([$today]);
 $todayRows = $q->fetchAll();
 require __DIR__ . '/../includes/header.php';

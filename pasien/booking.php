@@ -48,7 +48,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('pasien/janji-temu.php');
         } catch (PDOException $ex) {
             // 23000 = pelanggaran UNIQUE: slot diambil pasien lain di waktu yang sama
-            $err['time'] = $ex->getCode() === '23000' ? 'Maaf, jam ini baru saja dipesan orang lain. Pilih jam lain.' : 'Terjadi kesalahan, coba lagi.';
+            if ($ex->getCode() === '23000') $err['time'] = 'Maaf, jam ini baru saja dipesan orang lain. Pilih jam lain.';
+            elseif ($ex->getCode() === '45000') $err['time'] = $ex->errorInfo[2] ?? 'Booking ditolak.';   // pesan dari trigger
+            else $err['time'] = 'Terjadi kesalahan, coba lagi.';
         }
     }
 }

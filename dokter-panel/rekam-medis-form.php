@@ -26,25 +26,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($f['treatment'] === '') $err['treatment'] = 'Tindakan wajib diisi.';
     if (mb_strlen($f['tooth_number']) > 50) $err['tooth_number'] = 'Maksimal 50 karakter.';
     if (!$err) {
-        $pdo->beginTransaction();
         try {
-            if ($rec) {
-                $pdo->prepare('UPDATE medical_records SET complaint=?, diagnosis=?, treatment=?, tooth_number=?, prescription=?, notes=? WHERE id=?')
-                    ->execute([$f['complaint'] ?: null, $f['diagnosis'], $f['treatment'], $f['tooth_number'] ?: null, $f['prescription'] ?: null, $f['notes'] ?: null, $rec['id']]);
-            } else {
-                $pdo->prepare('INSERT INTO medical_records (appointment_id, patient_id, doctor_id, complaint, diagnosis, treatment, tooth_number, prescription, notes) VALUES (?,?,?,?,?,?,?,?,?)')
-                    ->execute([$apptId, $a['patient_id'], $doc['id'], $f['complaint'] ?: null, $f['diagnosis'], $f['treatment'], $f['tooth_number'] ?: null, $f['prescription'] ?: null, $f['notes'] ?: null]);
-                $pdo->prepare("UPDATE appointments SET status = 'completed' WHERE id = ?")->execute([$apptId]);
-                // Invoice otomatis sesuai harga layanan (dilewati bila sudah ada)
-                $pdo->prepare('INSERT IGNORE INTO payments (appointment_id, invoice_number, amount) VALUES (?,?,?)')
-                    ->execute([$apptId, 'INV-' . date('Ymd') . '-' . str_pad((string)$apptId, 4, '0', STR_PAD_LEFT), $a['price']]);
-            }
-            $pdo->commit();
+            // Seluruh proses (insert/update, ubah status, invoice via trigger) ada di stored procedure
+            $pdo->prepare('CALL sp_simpan_rekam_medis(?,?,?,?,?,?,?,?)')
+                ->execute([$apptId, $doc['id'], $f['complaint'], $f['diagnosis'], $f['treatment'], $f['tooth_number'], $f['prescription'], $f['notes']]);
             set_flash('Rekam medis tersimpan.');
             redirect('dokter-panel/dashboard.php');
         } catch (PDOException $ex) {
-            $pdo->rollBack();
-            $err['diagnosis'] = 'Gagal menyimpan, coba lagi.';
+            $err['diagnosis'] = $ex->getCode() === '45000' ? ($ex->errorInfo[2] ?? 'Gagal menyimpan.') : 'Gagal menyimpan, coba lagi.';
         }
     }
 }

@@ -11,7 +11,7 @@ if (!$u) {
 } else {
     $nav += ['admin/dashboard.php' => 'Dashboard', 'admin/janji-temu.php' => 'Janji Temu', 'admin/pembayaran.php' => 'Pembayaran',
              'admin/pasien/index.php' => 'Pasien', 'admin/dokter/index.php' => 'Dokter', 'admin/layanan/index.php' => 'Layanan',
-             'admin/jadwal/index.php' => 'Jadwal', 'admin/konten/index.php' => 'Konten', 'admin/laporan.php' => 'Laporan'];
+             'admin/jadwal/index.php' => 'Jadwal', 'admin/konten/index.php' => 'Konten', 'admin/laporan.php' => 'Laporan', 'admin/log.php' => 'Log'];
 }
 $script = $_SERVER['SCRIPT_NAME'];
 ?>

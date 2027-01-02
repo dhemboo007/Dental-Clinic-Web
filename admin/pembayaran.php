@@ -4,24 +4,20 @@ require_login(['admin']);
 $pageTitle = 'Pembayaran';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $method = $_POST['method'] ?? '';
-    if (in_array($method, ['tunai', 'transfer', 'qris'], true)) {
-        $st = $pdo->prepare("UPDATE payments SET status = 'lunas', method = ?, paid_at = ? WHERE id = ? AND status = 'belum_bayar'");
-        $st->execute([$method, date('Y-m-d H:i:s'), (int)($_POST['id'] ?? 0)]);
-        set_flash($st->rowCount() ? 'Pembayaran dicatat sebagai lunas.' : 'Tagihan sudah lunas atau tidak ditemukan.', $st->rowCount() ? 'success' : 'error');
-    } else {
-        set_flash('Pilih metode pembayaran.', 'error');
+    try {
+        $pdo->prepare('CALL sp_catat_pembayaran(?, ?)')->execute([(int)($_POST['id'] ?? 0), $_POST['method'] ?? '']);
+        set_flash('Pembayaran dicatat sebagai lunas.');
+    } catch (PDOException $ex) {
+        set_flash($ex->getCode() === '45000' ? ($ex->errorInfo[2] ?? 'Gagal mencatat pembayaran.') : 'Gagal mencatat pembayaran.', 'error');
     }
     redirect('admin/pembayaran.php');
 }
 
 $status = $_GET['status'] ?? '';
-$sql = "SELECT pay.*, a.appointment_date, s.name AS service, u.name AS patient FROM payments pay
-    JOIN appointments a ON a.id = pay.appointment_id JOIN services s ON s.id = a.service_id
-    JOIN patients p ON p.id = a.patient_id JOIN users u ON u.id = p.user_id";
+$sql = "SELECT id, invoice_number, amount, method, status, appointment_date, service_name AS service, patient_name AS patient FROM v_tagihan";
 $params = [];
-if (in_array($status, ['belum_bayar', 'lunas'], true)) { $sql .= ' WHERE pay.status = ?'; $params[] = $status; } else { $status = ''; }
-$q = $pdo->prepare($sql . ' ORDER BY pay.created_at DESC, pay.id DESC LIMIT 200');
+if (in_array($status, ['belum_bayar', 'lunas'], true)) { $sql .= ' WHERE status = ?'; $params[] = $status; } else { $status = ''; }
+$q = $pdo->prepare($sql . ' ORDER BY created_at DESC, id DESC LIMIT 200');
 $q->execute($params);
 $rows = $q->fetchAll();
 require __DIR__ . '/../includes/header.php';

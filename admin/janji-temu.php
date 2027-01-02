@@ -17,14 +17,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $status = $_GET['status'] ?? ''; $date = $_GET['date'] ?? ''; $search = trim($_GET['q'] ?? '');
-$sql = "SELECT a.*, s.name AS service, up.name AS patient, p.medical_no, ud.name AS doctor FROM appointments a
-    JOIN patients p ON p.id = a.patient_id JOIN users up ON up.id = p.user_id
-    JOIN doctors d ON d.id = a.doctor_id JOIN users ud ON ud.id = d.user_id JOIN services s ON s.id = a.service_id WHERE 1=1";
+$sql = "SELECT id, appointment_date, appointment_time, status, complaint, patient_name AS patient, medical_no, doctor_name AS doctor, service_name AS service
+    FROM v_janji_temu WHERE 1=1";
 $params = [];
-if (in_array($status, ['pending', 'confirmed', 'completed', 'cancelled'], true)) { $sql .= ' AND a.status = ?'; $params[] = $status; } else { $status = ''; }
-if ($date !== '' && DateTime::createFromFormat('Y-m-d', $date)) { $sql .= ' AND a.appointment_date = ?'; $params[] = $date; } else { $date = ''; }
-if ($search !== '') { $sql .= ' AND (up.name LIKE ? OR p.medical_no LIKE ?)'; $params[] = "%$search%"; $params[] = "%$search%"; }
-$q = $pdo->prepare($sql . ' ORDER BY a.appointment_date DESC, a.appointment_time DESC LIMIT 200');
+if (in_array($status, ['pending', 'confirmed', 'completed', 'cancelled'], true)) { $sql .= ' AND status = ?'; $params[] = $status; } else { $status = ''; }
+if ($date !== '' && DateTime::createFromFormat('Y-m-d', $date)) { $sql .= ' AND appointment_date = ?'; $params[] = $date; } else { $date = ''; }
+if ($search !== '') { $sql .= ' AND (patient_name LIKE ? OR medical_no LIKE ?)'; $params[] = "%$search%"; $params[] = "%$search%"; }
+$q = $pdo->prepare($sql . ' ORDER BY appointment_date DESC, appointment_time DESC LIMIT 200');
 $q->execute($params);
 $rows = $q->fetchAll();
 $back = http_build_query(array_filter(['status' => $status, 'date' => $date, 'q' => $search]));
